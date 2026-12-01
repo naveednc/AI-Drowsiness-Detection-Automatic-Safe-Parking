@@ -40,3 +40,31 @@ Firebase| Data storage and monitoring integration
 HTML, CSS, JavaScript| Dashboard interface
 
 ---
+---
+
+🏗️ System Architecture
+
+The system uses an STM32 microcontroller as the primary processing and control unit, while the ESP32 provides wireless communication and remote monitoring.
+
+System Workflow
+
+1. Camera Input: The OV2640 camera captures images for driver eye-state monitoring.
+2. AI Processing: The STM32 processes eye-related information to identify potential drowsiness.
+3. Drowsiness Analysis: Eye closure duration, blink patterns and PERCLOS are considered for drowsiness monitoring.
+4. Sensor Monitoring: The MQ-3 alcohol sensor and steering monitoring sensor provide additional input.
+5. Safety Decision: The controller evaluates the monitored conditions and determines the appropriate system response.
+6. Alert Generation: A buzzer and visual indicators provide warnings during unsafe conditions.
+7. Motor Control: The motor driver supports controlled stopping and supervised parking demonstration.
+8. IoT Monitoring: The ESP32 communicates system status to the monitoring dashboard.
+
+---
+
+🔄 Working Principle
+
+The system continuously monitors the driver's condition using camera-based eye-state analysis and additional sensor inputs.
+
+During normal operation, the system monitors the available inputs. If a potentially unsafe condition is identified, the controller activates warning indicators and initiates the configured safety response.
+
+The prototype demonstrates controlled vehicle stopping and a predefined parking sequence under supervised testing conditions. The ESP32 provides wireless status monitoring, while the primary safety decisions remain within the STM32 control system.
+
+---
