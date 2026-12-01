@@ -68,3 +68,38 @@ During normal operation, the system monitors the available inputs. If a potentia
 The prototype demonstrates controlled vehicle stopping and a predefined parking sequence under supervised testing conditions. The ESP32 provides wireless status monitoring, while the primary safety decisions remain within the STM32 control system.
 
 ---
+---
+
+🧪 Testing & Results
+
+The prototype is designed to demonstrate driver-condition monitoring and safety-oriented control through integrated sensors, embedded processing and wireless monitoring.
+
+Evaluation Areas
+
+Module| Evaluation
+Eye-State Detection| Evaluates eye-state classification
+CNN Model| Evaluates classification performance
+PERCLOS| Demonstrates eye-closure monitoring
+MQ-3 Sensor| Evaluates sensor response
+Steering Monitoring| Evaluates steering activity input
+Alert System| Evaluates buzzer and visual alerts
+Motor Control| Evaluates prototype motor response
+IoT Dashboard| Evaluates wireless status monitoring
+
+AI Model Performance
+
+The CNN model performance should be documented using the available evaluation results, including accuracy, testing data and evaluation methodology.
+
+«Add actual testing screenshots, model evaluation graphs and experimental results here.»
+
+---
+
+⚠️ Limitations
+
+- This project is an educational prototype and is not intended for deployment in real vehicles.
+- Sensor performance may vary depending on environmental conditions and sensor calibration.
+- Camera-based detection may be affected by lighting, camera positioning and image quality.
+- The prototype's motor-control and stopping demonstrations do not represent real-world automotive braking systems.
+- Further testing, validation and safety engineering are required before any real-world application.
+
+---
