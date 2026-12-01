@@ -103,3 +103,12 @@ The CNN model performance should be documented using the available evaluation re
 - Further testing, validation and safety engineering are required before any real-world application.
 
 ---
+<img width="598" height="504" alt="image" src="https://github.com/user-attachments/assets/21ebf4bd-fb96-4b00-8c0f-71867517d1f2" />
+---
+<img width="611" height="371" alt="image" src="https://github.com/user-attachments/assets/a222d398-fc85-47ad-9aa6-e7f7f207dbc6" />
+---
+<img width="891" height="789" alt="image" src="https://github.com/user-attachments/assets/b238b542-4b65-4b7e-a76b-8f7ad64f5b77" />
+---
+
+
+
