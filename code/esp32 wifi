@@ -1,0 +1,107 @@
+#include <WiFi.h> #include <time.h>
+#include <Firebase_ESP_Client.h> #include <addons/TokenHelper.h>
+
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD" #define API_KEY "YOUR_FIREBASE_WEB_API_KEY"
+#define DATABASE_URL "https://your-project-id-default-rtdb.firebaseio.com/"
+
+const int STM_RX = 16; const int STM_TX = 17; const int STATUS_LED = 2;
+FirebaseData fbdo; FirebaseData cmdStream; FirebaseAuth auth; FirebaseConfig config;
+
+String line; String fields[20]; int nFields = 0;
+bool haveStatus = false; unsigned long lastUpload = 0; unsigned long lastStatusAt = 0; volatile bool cmdPending = false; String pendingCmd;
+
+String isoTime() { struct tm ti;
+if (!getLocalTime(&ti, 20)) return String(""); char b[24];
+strftime(b, sizeof(b), "%Y-%m-%d %H:%M:%S", &ti); return String(b);
+}
+
+void split(const String &s) { nFields = 0;
+
+int start = 0;
+for (int i = 0; i <= (int)s.length() && nFields < 20; i++) { if (i == (int)s.length() || s[i] == ',') {
+fields[nFields++] = s.substring(start, i); start = i + 1;
+}
+}
+}
+ 
+
+
+if (mode == "WARNING") return "WARNING";
+if (mode == "PARKING" || mode == "PARKED" || mode == "LOCKED") return "EMERGENCY";
+return "NORMAL";
+}
+
+void uploadStatus() {
+if (!Firebase.ready() || nFields < 19) return; FirebaseJson j;
+j.set("mode", fields[1]); j.set("condition", condition(fields[1]));
+j.set("face_detected", fields[2].toInt() == 1);
+j.set("eyes", fields[3].toInt() == 1 ? "CLOSED" : "OPEN"); j.set("eye_open_prob", fields[4].toInt());
+j.set("perclos", fields[5].toInt());
+j.set("closure_ms", fields[6].toInt()); j.set("blinks_per_min", fields[7].toInt()); j.set("drowsy", fields[8].toInt() == 1);
+j.set("alcohol_raw", fields[9].toInt());
+j.set("alcohol", fields[10].toInt() == 1); j.set("steering_engaged", fields[11].toInt() == 1); j.set("steering_lost", fields[12].toInt() == 1); j.set("head_abnormal", fields[13].toInt() == 1); j.set("buzzer", fields[14].toInt() == 1);
+j.set("hazard", fields[15].toInt() == 1); j.set("emergency_led", fields[16].toInt() == 1); j.set("speed_pct", fields[17].toInt());
+j.set("reason", fields[18]);
+j.set("safe_parking", fields[1] == "PARKING" ? "IN PROGRESS" : (fields[1] == "PARKED" ? "COMPLETED" : "INACTIVE"));
+j.set("online", true);
+j.set("time", isoTime());
+j.set("ts/.sv", "timestamp"); Firebase.RTDB.setJSON(&fbdo, "/vehicle/live", &j);
+}
+
+void pushEvent(const String &type, const String &detail) { if (!Firebase.ready()) return;
+FirebaseJson j; j.set("type", type);
+j.set("detail", detail);
+j.set("time", isoTime());
+j.set("ts/.sv", "timestamp"); Firebase.RTDB.pushJSON(&fbdo, "/vehicle/events", &j);
+}
+
+void handleLine(const String &s) { split(s);
+if (nFields == 0) return; if (fields[0] == "$S") { haveStatus = true; lastStatusAt = millis();
+} else if (fields[0] == "$E" && nFields >= 3) { pushEvent(fields[1], fields[2]);
+}
+}
+ 
+
+void streamCallback(FirebaseStream data) {
+if (data.dataTypeEnum() == fb_esp_rtdb_data_type_json) { FirebaseJson &json = data.jsonObject();
+FirebaseJsonData d; json.get(d, "cmd");
+if (d.success && d.stringValue.length() > 0) { pendingCmd = d.stringValue;
+cmdPending = true;
+}
+} else if (data.dataPath() == "/cmd" && data.dataTypeEnum() == fb_esp_rtdb_data_type_string) {
+pendingCmd = data.stringData();
+if (pendingCmd.length() > 0) cmdPending = true;
+}
+}
+void streamTimeout(bool timeout) {} void setup() {
+Serial.begin(115200);
+Serial2.begin(115200, SERIAL_8N1, STM_RX, STM_TX); pinMode(STATUS_LED, OUTPUT);
+WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+unsigned long t0 = millis();
+while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(300); configTime(19800, 0, "pool.ntp.org", "time.google.com");
+config.api_key = API_KEY; config.database_url = DATABASE_URL; Firebase.signUp(&config, &auth, "", "");
+config.token_status_callback = tokenStatusCallback; Firebase.begin(&config, &auth); Firebase.reconnectWiFi(true);
+unsigned long t1 = millis();
+while (!Firebase.ready() && millis() - t1 < 10000) delay(100); Firebase.RTDB.beginStream(&cmdStream, "/vehicle/control"); Firebase.RTDB.setStreamCallback(&cmdStream, streamCallback, streamTimeout);
+}
+
+void loop() {
+while (Serial2.available()) { char c = (char)Serial2.read(); if (c == '\n') {
+line.trim();
+if (line.length()) handleLine(line); line = "";
+} else if (line.length() < 200) line += c;
+}
+if (cmdPending) { cmdPending = false;
+Serial2.print("$C," + pendingCmd + "\n"); pushEvent("COMMAND", pendingCmd);
+if (Firebase.ready()) Firebase.RTDB.setString(&fbdo, "/vehicle/control/cmd", "");
+}
+if (haveStatus && millis() - lastUpload >= 1000) { lastUpload = millis();
+ 
+
+}
+if (Firebase.ready() && haveStatus && millis() - lastStatusAt > 5000) { Firebase.RTDB.setBool(&fbdo, "/vehicle/live/online", false); haveStatus = false;
+}
+digitalWrite(STATUS_LED, WiFi.status() == WL_CONNECTED ? HIGH : (millis() / 250)
+% 2);
+}
